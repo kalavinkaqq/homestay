@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.qi.spots.mapper.SpotsMapper">
+
+    <resultMap type="Spots" id="SpotsResult">
+        <result property="spotsId"    column="spots_id"    />
+        <result property="name"    column="name"    />
+        <result property="city"    column="city"    />
+        <result property="location"    column="location"    />
+        <result property="image"    column="image"    />
+        <result property="description"    column="description"    />
+        <result property="openingHours"    column="openingHours"    />
+    </resultMap>
+
+    <resultMap id="SpotsSpotsTagsResult" type="Spots" extends="SpotsResult">
+        <collection property="spotsTagsList" notNullColumn="sub_tags_id" javaType="java.util.List" resultMap="SpotsTagsResult" />
+    </resultMap>
+
+    <resultMap type="SpotsTags" id="SpotsTagsResult">
+        <result property="tagsId"    column="sub_tags_id"    />
+        <result property="spotsId"    column="sub_spots_id"    />
+        <result property="tag"    column="sub_tag"    />
+    </resultMap>
+
+    <sql id="selectSpotsVo">
+        select spots_id, name, city, location, image, description, openingHours from spots
+    </sql>
+
+    <select id="selectSpotsList" parameterType="Spots" resultMap="SpotsResult">
+        <include refid="selectSpotsVo"/>
+        <where>
+            <if test="name != null  and name != ''"> and name like concat('%', #{name}, '%')</if>
+            <if test="city != null  and city != ''"> and city like concat('%', #{city}, '%')</if>
+        </where>
+    </select>
+
+    <select id="selectSpotsBySpotsId" parameterType="String" resultMap="SpotsSpotsTagsResult">
+    select a.spots_id, a.name, a.city, a.location, a.image, a.description, a.openingHours,
+ b.tags_id as sub_tags_id, b.spots_id as sub_spots_id, b.tag as sub_tag
+    from spots a
+    left join spots_tags b on b.spots_id = a.spots_id
+    where a.spots_id = #{spotsId}
+    </select>
+
+    <!--查询景点列表(包括景点标签)-->
+    <select id="selectSpotsOrTagList" parameterType="Spots" resultMap="SpotsSpotsTagsResult">
+        select a.spots_id, a.name, a.city, a.location, a.image, a.description, a.openingHours,
+               b.tags_id as sub_tags_id, b.spots_id as sub_spots_id, b.tag as sub_tag
+        from spots a
+                 left join spots_tags b on b.spots_id = a.spots_id
+    </select>
+
+        <!--不分页查询景点列表-->
+    <select id="selectSpotsByList" resultType="com.qi.spots.domain.Spots">
+        select spots_id as spotsId, name as name from spots
+    </select>
+
+    <insert id="insertSpots" parameterType="Spots">
+        insert into spots
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="spotsId != null">spots_id,</if>
+            <if test="name != null and name != ''">name,</if>
+            <if test="city != null and city != ''">city,</if>
+            <if test="location != null and location != ''">location,</if>
+            <if test="image != null and image != ''">image,</if>
+            <if test="description != null and description != ''">description,</if>
+            <if test="openingHours != null and openingHours != ''">openingHours,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="spotsId != null">#{spotsId},</if>
+            <if test="name != null and name != ''">#{name},</if>
+            <if test="city != null and city != ''">#{city},</if>
+            <if test="location != null and location != ''">#{location},</if>
+            <if test="image != null and image != ''">#{image},</if>
+            <if test="description != null and description != ''">#{description},</if>
+            <if test="openingHours != null and openingHours != ''">#{openingHours},</if>
+         </trim>
+    </insert>
+
+    <update id="updateSpots" parameterType="Spots">
+        update spots
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="city != null and city != ''">city = #{city},</if>
+            <if test="location != null and location != ''">location = #{location},</if>
+            <if test="image != null and image != ''">image = #{image},</if>
+            <if test="description != null and description != ''">description = #{description},</if>
+            <if test="openingHours != null and openingHours != ''">openingHours = #{openingHours},</if>
+        </trim>
+        where spots_id = #{spotsId}
+    </update>
+
+    <delete id="deleteSpotsBySpotsId" parameterType="String">
+        delete from spots where spots_id = #{spotsId}
+    </delete>
+
+    <delete id="deleteSpotsBySpotsIds" parameterType="String">
+        delete from spots where spots_id in
+        <foreach item="spotsId" collection="array" open="(" separator="," close=")">
+            #{spotsId}
+        </foreach>
+    </delete>
+
+    <delete id="deleteSpotsTagsBySpotsIds" parameterType="String">
+        delete from spots_tags where spots_id in
+        <foreach item="spotsId" collection="array" open="(" separator="," close=")">
+            #{spotsId}
+        </foreach>
+    </delete>
+
+    <delete id="deleteSpotsTagsBySpotsId" parameterType="String">
+        delete from spots_tags where spots_id = #{spotsId}
+    </delete>
+
+    <insert id="batchSpotsTags">
+        insert into spots_tags( tags_id, spots_id, tag) values
+        <foreach item="item" index="index" collection="list" separator=",">
+            ( #{item.tagsId}, #{item.spotsId}, #{item.tag})
+        </foreach>
+    </insert>
+</mapper>

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.qi.merchant.mapper.MerchantMapper">
+
+    <resultMap type="Merchant" id="MerchantResult">
+        <result property="merchantId"    column="merchant_id"    />
+        <result property="legalPerson"    column="legal_person"    />
+        <result property="phone"    column="phone"    />
+        <result property="businessLicense"    column="business_license"    />
+        <result property="legalPersonCard"    column="legal_person_card"    />
+        <result property="state"    column="state"    />
+        <result property="userId"    column="user_id"    />
+    </resultMap>
+
+    <sql id="selectMerchantVo">
+        select merchant_id, legal_person, phone, business_license, legal_person_card, state, user_id from merchant
+    </sql>
+
+    <select id="selectMerchantList" parameterType="Merchant" resultMap="MerchantResult">
+        <include refid="selectMerchantVo"/>
+        <where>
+            <if test="legalPerson != null  and legalPerson != ''"> and legal_person like concat('%', #{legalPerson}, '%')</if>
+            <if test="legalPersonCard != null  and legalPersonCard != ''"> and legal_person_card = #{legalPersonCard}</if>
+            <if test="state != null  and state != ''"> and state = #{state}</if>
+            <if test="userId != null "> and user_id = #{userId}</if>
+        </where>
+    </select>
+
+    <select id="selectMerchantByMerchantId" parameterType="String" resultMap="MerchantResult">
+        <include refid="selectMerchantVo"/>
+        where merchant_id = #{merchantId}
+    </select>
+
+
+    <!--查询商家表中是否存在某个 userId-->
+    <select id="selectMerchantWhereUserId" resultType="java.lang.Integer">
+        select count(user_id) from merchant where user_id = #{userId}
+    </select>
+
+     <!--根据userId查询商家信息-->
+    <select id="selectMerchantByUserId" parameterType="java.lang.Integer" resultMap="MerchantResult">
+        <include refid="selectMerchantVo"/>
+        where user_id = #{userId}
+    </select>
+
+    <insert id="insertMerchant" parameterType="Merchant">
+        insert into merchant
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="merchantId != null">merchant_id,</if>
+            <if test="legalPerson != null and legalPerson != ''">legal_person,</if>
+            <if test="phone != null">phone,</if>
+            <if test="businessLicense != null">business_license,</if>
+            <if test="legalPersonCard != null">legal_person_card,</if>
+            <if test="state != null and state != ''">state,</if>
+            <if test="userId != null">user_id,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="merchantId != null">#{merchantId},</if>
+            <if test="legalPerson != null and legalPerson != ''">#{legalPerson},</if>
+            <if test="phone != null">#{phone},</if>
+            <if test="businessLicense != null">#{businessLicense},</if>
+            <if test="legalPersonCard != null">#{legalPersonCard},</if>
+            <if test="state != null and state != ''">#{state},</if>
+            <if test="userId != null">#{userId},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMerchant" parameterType="Merchant">
+        update merchant
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="legalPerson != null and legalPerson != ''">legal_person = #{legalPerson},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="businessLicense != null">business_license = #{businessLicense},</if>
+            <if test="legalPersonCard != null">legal_person_card = #{legalPersonCard},</if>
+            <if test="state != null and state != ''">state = #{state},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+        </trim>
+        where merchant_id = #{merchantId}
+    </update>
+
+    <delete id="deleteMerchantByMerchantId" parameterType="String">
+        delete from merchant where merchant_id = #{merchantId}
+    </delete>
+
+    <delete id="deleteMerchantByMerchantIds" parameterType="String">
+        delete from merchant where merchant_id in
+        <foreach item="merchantId" collection="array" open="(" separator="," close=")">
+            #{merchantId}
+        </foreach>
+    </delete>
+</mapper>
